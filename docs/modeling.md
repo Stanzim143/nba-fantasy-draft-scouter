@@ -326,6 +326,16 @@ Real result (ten walk-forward seasons, pre-registered rule): lift in MAE of tota
 [-0.085, +0.011] (negative = worse), Spearman -0.0012, wins 2 and 3 of 10; it raises the ADR 0021 cohort's projected games by about 8.8 (Tatum 50.1 -> 57.7 GP), which
 over-corrects a group the baseline already projected about right. **Registered and tested, not recommended.**
 
+### 10j. Usage-competition layer (implemented; ADR 0045) -- no significant lift, not recommended
+
+`BaselineUsageProjector` (`src/models/usage_baseline.py`, registry name `baseline_usage`) is the first team-context layer that moves
+per-minute *rates* rather than minutes: a fitted multiplier on `fga, fta, ast, tov` from the previous-season usage volume
+(`fga + 0.44 fta + tov` per team game) of teammates who arrived or left before the season (same dated `team_transactions` and 1 October
+cutoff as 10c), via the optional `usage_features` hook in `FittedBaseline._core`. Signs are as expected (arrivals lower, departures raise a
+player's rates), but the real walk-forward ablation shows no significant change (Spearman +0.0002, top-50 +0.002, MAE of total FP +0.31,
+all intervals include zero), and in the top decile of arriving volume it is slightly worse. The transactions source also has no 2026-27 rows yet.
+**Registered and tested, not recommended.**
+
 ### 10h. ADP as a preseason signal (implemented; ADR 0032) -- improves, used in the board stack
 
 `BaselineAdpProjector` (`src/models/adp_baseline.py`, `baseline_adp`; `baseline_hurdle_adp` adds the hurdle) feeds `src/features/adp.py`'s `[covered, listed, ln ADP - 4]`

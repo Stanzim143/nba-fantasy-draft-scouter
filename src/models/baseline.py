@@ -64,6 +64,7 @@ class FittedBaseline:
     injury_features: object = None  # src.features.injury.InjuryFeatures, only set by an injury-aware subclass
     roster_features: object = None  # src.features.roster.RosterFeatures, only set by a roster-aware subclass
     transactions_features: object = None  # src.features.transactions.TransactionFeatures, only set by a transactions-aware subclass
+    usage_features: object = None  # src.features.usage.UsageFeatures, only set by a usage-aware subclass (ADR 0045)
     coach_features: object = None  # src.features.coach.CoachFeatures, only set by a coach-aware subclass (ADR 0020)
     rookie_adjust: object = None  # callable(pids) -> (mpg_scale, games_scale, rate_scale) arrays, only set by src.models.debutants (origin option)
     appearance: AppearanceModel | None = None  # hurdle stage of availability (ADR 0031), only set when config.appearance_hurdle
@@ -100,8 +101,11 @@ class FittedBaseline:
             mpg = mpg + self.coach_features.build(frame.pids, frame.target_s)
         mpg = np.clip(mpg, 0.0, self.config.mpg_max)
         out = {"player_id": frame.pids, "proj_mpg": mpg, "age": frame.age}
+        usage_adj = (self.usage_features.build(frame.pids, frame.target_s) if self.usage_features is not None else {})
         for name, fit in self.rates.items():
             out[name], n_eff = predict_rate(fit, frame, mpg)
+            if name in usage_adj:
+                out[name] = out[name] * np.exp(usage_adj[name])
             if name == "fga":
                 out["data_weight"] = n_eff / (n_eff + fit.kappa)
         f_lags = frame.lags["f"]
@@ -345,6 +349,7 @@ class BaselineProjector:
             history, sub, mpg_train, panel["mpg"].to_numpy(float)[rows], panel["gp"].to_numpy(float)[rows])
         transactions_features = self._build_transactions_features(
             history, sub, mpg_train, panel["mpg"].to_numpy(float)[rows], panel["gp"].to_numpy(float)[rows])
+        usage_features = self._build_usage_features(history, sub, panel.iloc[np.flatnonzero(rows)], mpg_train, rates)
         extra_train = injury_features.build(sub.pids, sub.target_s, sub.age) if injury_features is not None else None
         availability = AvailabilityModel.fit(
             sub.lags["f"], panel["f"].to_numpy(float)[rows], sub.age, np.clip(mpg_train, 0, cfg.mpg_max),
@@ -368,7 +373,7 @@ class BaselineProjector:
             vol_prior=vol_prior, availability=availability, rookie_prior=rookie_prior,
             players=history.players, quantile_shape=vol_prior.q, names=names, appearance=appearance,
             injury_features=injury_features, roster_features=roster_features,
-            transactions_features=transactions_features,
+            transactions_features=transactions_features, usage_features=usage_features,
             coach_features=self._build_coach_features(
                 history, sub, mpg_train, panel["mpg"].to_numpy(float)[rows], panel["gp"].to_numpy(float)[rows]))
         oof = self.oof_projections(history, panel) if cfg.oof_calibration else None
@@ -460,6 +465,12 @@ class BaselineProjector:
         identical to before this layer existed. Independent of ``_build_roster_features``: both
         adjustments can coexist additively in ``_core`` in principle, but no registered projector
         sets both at once."""
+        return None
+
+    def _build_usage_features(self, history: History, sub, rows: pd.DataFrame, mpg_est: np.ndarray,
+                              rates: dict) -> object | None:
+        """Hook for usage-aware subclasses (see BaselineUsageProjector, ADR 0045). ``rows`` is the panel restricted to the
+        training rows ``sub``. ``None`` (the default) means per-minute rates pass through unchanged."""
         return None
 
     def _build_coach_features(self, history: History, sub, mpg_est: np.ndarray, actual_mpg: np.ndarray,
