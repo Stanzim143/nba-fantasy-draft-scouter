@@ -406,6 +406,35 @@ _LOAD_MANAGEMENT_OVERLAY: dict[str, Entry] = {
     ),
 }
 
+_PLAYOFF_VALUE: dict[str, Entry] = {
+    "playoff_team": _e(
+        "NBA team whose schedule counts for playoff_games: the latest roster snapshot, else last season's team.",
+        "Resolved the same way as the draft-day risk overlay's team: today's roster snapshot for the season when one exists, "
+        "otherwise the team the player ended last season on. Blank when neither is known.",
+        "docs/adr/0039-playoff-value.md",
+    ),
+    "playoff_games": _e(
+        "His team's NBA games in the league's fantasy-playoff weeks (the last 3 matchup weeks). Advisory, not in the rank.",
+        "Counted from the stored ESPN pro schedule (schedule_games) over the league's matchup calendar "
+        "(src/inseason/weeks.py: ESPN's periods when published, else the documented derivation). Teams differ by a game or two.",
+        "docs/adr/0039-playoff-value.md",
+    ),
+    "playoff_avail": _e(
+        "Per-game availability used for playoff_fp: proj_gp / season games, in [0, 1].",
+        "The model's own expected share of team games played (it already includes P(appear) for veterans and rookies), "
+        "spread evenly over the season. ADR 0039 tested a late-season adjustment and rejected it (rotation veterans average about 7% fewer playoff-week games, uniformly, so treat playoff_fp as relative).",
+        "docs/adr/0039-playoff-value.md",
+        formula="playoff_avail = clip(proj_gp / season_games, 0, 1)",
+    ),
+    "playoff_fp": _e(
+        "Expected fantasy points in the league's playoff weeks. Advisory and sortable; the rank, VORP and projections are unchanged.",
+        "A tie-breaker between players of similar value for a team expecting to make the playoffs: more team games in the "
+        "playoff weeks and a higher projection both raise it.",
+        "docs/adr/0039-playoff-value.md",
+        formula="playoff_fp = proj_fppg * playoff_games * playoff_avail",
+    ),
+}
+
 _CONTRACT_OVERLAY: dict[str, Entry] = {
     "contract_flag": _e(
         "contract year / new deal / extension / rookie final year (nominal) / rookie option year "
@@ -1007,6 +1036,98 @@ _EXTERNAL_RANKINGS: dict[str, Entry] = {
 }
 
 # --------------------------------------------------------------------------------------------
+# Draft availability (ADR 0040), the "Next pick" tab
+# --------------------------------------------------------------------------------------------
+
+_DRAFT_AVAILABILITY: dict[str, Entry] = {
+    "market_adp": _e(
+        "The draft position the simulated opponents pick by: ESPN ADP, or after every ADP for a player with none.",
+        "ESPN ADP with ties broken by board rank. A player with no ADP is placed after every player with one, in board "
+        "order. With no ADP on the board at all (synthetic demo) the board rank stands in for it.",
+        "docs/adr/0040-draft-availability.md",
+    ),
+    "p_avail_next": _e(
+        "Chance he is still on the board at your next turn if you pass on him now (simulated; rough, see p_next_lo/hi).",
+        "Share of simulated drafts in which the picks before your next turn leave him. Each pick takes the lowest "
+        "market_adp + noise (sd = 2 + 0.5 x ADP picks, capped at 25), and in 20% of drafts the league passes on a "
+        "player entirely; both fitted on this league's 2021-22 to 2024-25 drafts. Your own picks in between take "
+        "someone else, not him. Overconfident near 0 and 1. Advisory: rank and VORP are unchanged.",
+        "docs/adr/0040-draft-availability.md",
+        formula="share of sims where fewer than k players score below him; score = market_adp + sd * N(0,1)",
+    ),
+    "p_next_lo": _e(
+        "Lowest p_avail_next across plausible noise settings (the old 1 + 0.2 x ADP guess and two other near-best fits).",
+        "With p_next_hi, a band showing how much the number depends on the noise model, which the four past drafts "
+        "pin down only loosely. A wide band means: do not lean on the point value.",
+        "docs/adr/0040-draft-availability.md",
+    ),
+    "p_next_hi": _e(
+        "Highest p_avail_next across plausible noise settings (see p_next_lo).",
+        "Upper end of the same band as p_next_lo.",
+        "docs/adr/0040-draft-availability.md",
+    ),
+    "p_avail_after": _e(
+        "Chance he is still on the board at your turn after next (same simulated drafts as p_avail_next).",
+        "Same model as p_avail_next, counting the opponent picks up to your second upcoming turn. Blank when you "
+        "have only one pick left.",
+        "docs/adr/0040-draft-availability.md",
+    ),
+    "vorp_at_risk": _e(
+        "VORP x (1 - p_avail_next): a sort key for 'take him now'. High = valuable and unlikely to come back.",
+        "A heuristic, not an expected loss: it ignores who else would be there at your next turn. Negative VORP "
+        "counts as zero.",
+        "docs/adr/0040-draft-availability.md",
+        formula="max(vorp, 0) * (1 - p_avail_next)",
+    ),
+}
+
+# --------------------------------------------------------------------------------------------
+# Take now or wait (ADR 0044), the panel on the "Next pick" tab
+# --------------------------------------------------------------------------------------------
+
+_PICK_DECISION: dict[str, Entry] = {
+    "value_now": _e(
+        "What taking him now is worth: his VORP, or need-adjusted VORP when that box is ticked.",
+        "The value the take-now-or-wait panel optimises. Plain `vorp` by default; `need_adj_vorp` (ADR 0026) when "
+        "selected, held fixed for the next pick (your need after this pick is not re-scored).",
+        "docs/adr/0044-take-now-or-wait.md",
+    ),
+    "next_best": _e(
+        "Expected best value left at your next pick if you take him now (same simulated drafts as p_avail_next).",
+        "In each simulated draft he is removed from the pool, the opponents take their picks before your next turn, "
+        "and the best remaining value is what your next pick gets; averaged over the draws. 0 if nobody is left.",
+        "docs/adr/0044-take-now-or-wait.md",
+        formula="mean over draws of max(value of players still there at your next pick | he is taken now)",
+    ),
+    "two_pick": _e(
+        "value_now + next_best: expected value of this pick plus your next one. The top row maximises it.",
+        "A two-pick lookahead only: later turns, opponents' roster needs and your changed need are not modelled. "
+        "Built on the simulator's unvalidated noise, so treat small differences as ties.",
+        "docs/adr/0044-take-now-or-wait.md",
+        formula="value_now + next_best",
+    ),
+    "wait_cost": _e(
+        "Expected two-pick value lost by passing on him now. Positive only for the recommended pick (its margin); "
+        "0 or below means passing costs nothing.",
+        "two_pick of taking him now minus the best two_pick of taking anyone else now (which still gets him at your "
+        "next pick in the draws where he survives). About 0 for the top two when your picks are back to back.",
+        "docs/adr/0044-take-now-or-wait.md",
+        formula="two_pick(him) - max over others of two_pick(other)",
+    ),
+    "pos_next_best": _e(
+        "Expected best value at his position (G, F or C, by the first letter) left at your next pick if you take him now.",
+        "Same draws as next_best, restricted to his coarse position group; blank when nobody at that position would "
+        "be left. value_now minus this is the 'next-best at his position is N lower' in the reason.",
+        "docs/adr/0044-take-now-or-wait.md",
+    ),
+    "reason": _e(
+        "A one-line plain-English summary of the take-now-or-wait numbers for this player.",
+        "Generated from p_avail_next, wait_cost and pos_next_best; advisory only.",
+        "docs/adr/0044-take-now-or-wait.md",
+    ),
+}
+
+# --------------------------------------------------------------------------------------------
 # Assemble the registry and groups
 # --------------------------------------------------------------------------------------------
 
@@ -1019,6 +1140,7 @@ GROUPS: list[tuple[str, dict[str, Entry]]] = [
     ("Returned-healthy overlay (ADR 0023)", _RETURN_OVERLAY),
     ("Load-management overlay (ADR 0024)", _LOAD_MANAGEMENT_OVERLAY),
     ("Contract overlay (ADR 0019)", _CONTRACT_OVERLAY),
+    ("Fantasy-playoff value (ADR 0039)", _PLAYOFF_VALUE),
     ("Best available by need (ADR 0026)", _NEED_OVERLAY),
     ("Draft-state / UI", _DRAFT_STATE),
     ("Breakouts / watchlist (ADR 0012)", _BREAKOUTS),
@@ -1026,6 +1148,8 @@ GROUPS: list[tuple[str, dict[str, Entry]]] = [
     ("Coaches (ADR 0020)", _COACHES),
     ("Trade analyzer (ADR 0027)", _TRADE),
     ("External rankings comparison (ADR 0028)", _EXTERNAL_RANKINGS),
+    ("Draft availability (ADR 0040)", _DRAFT_AVAILABILITY),
+    ("Take now or wait (ADR 0044)", _PICK_DECISION),
 ]
 
 #: Every column, name -> Entry, flattened for lookup.

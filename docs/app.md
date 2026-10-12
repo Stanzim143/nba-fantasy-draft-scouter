@@ -63,6 +63,18 @@ and console/server logs were clean throughout — see `PLANNING.md` section 1a. 
   as `need_score` and `need_adj_vorp` alongside the unmodified `vorp`. A documented, unvalidated
   heuristic (a flat VORP-points bonus scaled by how open a position still is), not a projection —
   with an empty roster it falls back to (is rank-identical to) plain best-available-by-VORP.
+- **Next pick tab** (ADR 0040): for each undrafted player, the chance he is still there at your next turn and the one after
+  (`p_avail_next`, `p_avail_after`), from simulated opponents drafting by ESPN ADP with noise, and `vorp_at_risk` (VORP x
+  (1 - p_avail_next)) to spot who to take now. Your slot comes from the ESPN league's draft order and your team id
+  (`ESPN_LEAGUE_ID` / `ESPN_TEAM_ID`, after `python -m src.ingest.espn_league`), else your first recorded pick; on draft day,
+  type it in if the tab says it is unknown. The current pick is picks marked so far + 1 (override on the tab). The noise is
+  fitted on the league's past drafts but still rough, so `p_next_lo`/`p_next_hi` show its range; the placeholder team's
+  autodraft and traded picks are not modelled. Advisory: rank and VORP are unchanged.
+- **Take now or wait?** (ADR 0044), at the top of the Next pick tab when you are on the clock: the top five options by
+  `two_pick` = value now + expected best value left at your next pick, from the same simulated drafts, with `p_avail_next`,
+  `wait_cost` (two-pick value lost by passing on him) and a one-line reason. Two picks only; tick the box to use `need_adj_vorp`;
+  `playoff_fp` breaks exact ties. A warning appears when the pick changes at the low or high end of the simulator's noise band.
+  At back-to-back picks it says waiting costs nothing; at your last pick it takes the best value. Advisory, unvalidated.
 - **Shows ADP and the model-vs-market gap** (`adp`, `adp_gap`) next to the projection whenever an ADP file is ingested; a missing or
   unusable ADP file only leaves the columns out (the reason is in `board.attrs["adp_note"]`). The board includes the incoming rookie
   class once `python -m src.ingest.nba_incoming` has run.
@@ -81,6 +93,9 @@ and console/server logs were clean throughout — see `PLANNING.md` section 1a. 
   flagged players on the **Debutants & risk** tab with block %, games since, and the advisory games and total FP. Advisory judgement, not a projection: nothing about a projection or a rank changes.
 - **Short-absence flag** (ADR 0024): an `lm_flag` column, a **Many short absences only** checkbox on the Best available and Full board tabs, and a table on the **Debutants & risk** tab (`lm_iso_n`, `lm_rest_n`,
   advisory -2 GP and total FP). It marks 6+ games missed in 1-2 game absences last season; the data cannot say whether that was rest or a minor injury. Advisory, not a projection: nothing about a projection or a rank changes.
+- **Fantasy-playoff value** (ADR 0039): `playoff_games` (the player's team's NBA games in the league's 3 playoff weeks) and `playoff_fp`
+  (`proj_fppg x playoff_games x proj_gp / season games`) at the end of the board tables; click a header to sort. Also in the `daily_refresh`
+  board CSVs with `playoff_team` and `playoff_avail`. Advisory tie-breaker: nothing about a projection, VORP or rank changes.
 - **External rankings disagreement flag** (ADR 0029, `docs/categories.md` section 24): once a comparison has been loaded on the separate
   **External rankings** page (Yahoo/FantasyPros vs. our board, ADR 0028), the **Debutants & risk** tab shows an "External rankings
   disagreement" table for undrafted players where our board and the wider consensus disagree by 50+ rank spots (either direction) — a fixed,
