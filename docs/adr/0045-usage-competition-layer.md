@@ -26,7 +26,7 @@ through a new optional `usage_features` hook, intercept not applied, zero fallba
 `baseline`, tested). Minutes, availability and the percentages are untouched. Registered as `baseline_usage`.
 
 **D3. Result, real walk-forward ablation 2016-17 to 2025-26** (paired bootstrap, positive = better): Spearman of total FP +0.0002
-[-0.0001, +0.0005], top-50 hit +0.002 [-0.010, +0.012], MAE of total FP +0.31 [-0.10, +0.71] (better by 0.1%); verdict **no significant
+[-0.0001, +0.0005], top-50 hit +0.002 [-0.010, +0.012], MAE of total FP +0.31 [-0.10, +0.71] (0.07% smaller error); verdict **no significant
 change** on all three. The fitted coefficients have the believable signs (arrivals' volume lowers a player's shot, free-throw, assist
 and turnover rates; departures' volume raises them), but the effect is small. Checked on the cases the layer exists for (players with
 >= 20 games and >= 15 mpg, 3,205 player-seasons): in the top decile of net arriving volume the MAE of FPPG is 4.360 against 4.300 for
