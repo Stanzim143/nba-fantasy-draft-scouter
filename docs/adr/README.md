@@ -54,6 +54,7 @@ Status as of 2026-09-29.
 | [0043](0043-layer-audit.md) | Drop-one audit of the board stack: every layer still earns its place; depth and offseason flagged marginal; no default change | Accepted |
 | [0044](0044-take-now-or-wait.md) | Take now or wait: a two-pick lookahead on the draft simulator's draws, advisory, unvalidated | Accepted |
 | [0045](0045-usage-competition-layer.md) | Usage competition from arriving/departing teammates as a per-minute rate layer: no significant lift, not recommended | Accepted |
+| [0046](0046-teammate-context-layer.md) | Teammate context as separate complement (passer supply) and competitor (usage) effects, position-aware: no significant lift, not recommended | Accepted |
 
 ## Writing a new ADR
 

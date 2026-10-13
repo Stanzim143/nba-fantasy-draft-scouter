@@ -7,7 +7,7 @@ Stable API (do not change without telling the backtest track)::
     register_projector(name, factory)               # add a model (e.g. an ablation variant)
 
 Built-ins: ``"naive_last_season"``, ``"baseline"``, ``"baseline_hurdle"`` (ADR 0031), ``"baseline_adp"``, ``"baseline_hurdle_adp"`` (ADR 0032) and the board stacks ``"baseline_hurdle_offseason_debut"`` / ``"baseline_hurdle_adp_offseason_debut"``, ``"baseline_injury"`` (ADR 0006), ``"baseline_return"``, ``"baseline_injury_return"`` and ``"baseline_return_offseason_debut"`` (ADR 0022),
-``"baseline_roster"`` (ADR 0010), ``"baseline_transactions"`` (ADR 0011), ``"baseline_depth"`` (ADR 0035), ``"baseline_usage"`` (ADR 0045), ``"baseline_contract"`` (ADR 0013), ``"baseline_contract_terms"`` (ADR 0019), ``"baseline_coach"`` (ADR 0020) and the offseason family
+``"baseline_roster"`` (ADR 0010), ``"baseline_transactions"`` (ADR 0011), ``"baseline_depth"`` (ADR 0035), ``"baseline_usage"`` (ADR 0045), ``"baseline_context"`` (ADR 0046), ``"baseline_contract"`` (ADR 0013), ``"baseline_contract_terms"`` (ADR 0019), ``"baseline_coach"`` (ADR 0020) and the offseason family
 (ADR 0012): ``"baseline_offseason"`` (Summer League + preseason), ``"baseline_summer_league"`` and
 ``"baseline_preseason"`` (one context each, for the ablation), and the debutant family (ADR 0016):
 ``"baseline_debut"`` (baseline plus stash and undrafted debutants) and ``"baseline_offseason_debut"``; and the board stack plus
@@ -37,6 +37,7 @@ from src.models.return_baseline import BaselineInjuryReturnProjector, BaselineRe
 from src.models.roster_baseline import BaselineRosterProjector
 from src.models.transactions_baseline import BaselineTransactionsProjector
 from src.models.usage_baseline import BaselineUsageProjector
+from src.models.context_baseline import BaselineContextProjector
 
 _HURDLE = BaselineConfig(appearance_hurdle=True, season_intervals=True)     # ADR 0031 / 0033
 
@@ -61,6 +62,7 @@ _REGISTRY: dict[str, Callable[..., Projector]] = {
     "baseline_roster": lambda **kw: BaselineRosterProjector(**kw),
     "baseline_transactions": lambda **kw: BaselineTransactionsProjector(**kw),
     "baseline_usage": lambda **kw: BaselineUsageProjector(**kw),
+    "baseline_context": lambda **kw: BaselineContextProjector(**kw),
     "baseline_depth": lambda **kw: BaselineDepthProjector(**kw),
     "baseline_contract": lambda **kw: BaselineContractProjector(**kw),
     "baseline_contract_terms": lambda **kw: BaselineContractTermsProjector(**kw),

@@ -336,6 +336,16 @@ player's rates), but the real walk-forward ablation shows no significant change 
 all intervals include zero), and in the top decile of arriving volume it is slightly worse. The transactions source also has no 2026-27 rows yet.
 **Registered and tested, not recommended.**
 
+### 10k. Teammate-context layer: complements vs competitors (implemented; ADR 0046) -- no significant lift, not recommended
+
+`BaselineContextProjector` (`src/models/context_baseline.py`, `baseline_context`) replaces 10j's one usage number with an expected roster
+(roster snapshot when the season has one, else transactions plus returners from injury) and two separate teammate supplies, assists per game
+(complement) and usage volume (competitor), as changes against what the player experienced last season (joint presence in the game logs),
+crossed with a big-man flag and own usage share; fitted multipliers on `fga, fta, fg3a, ast, tov, fg_pct, fg3_pct`. Real walk-forward: no
+significant change (Spearman -0.0001, top-50 -0.006, MAE of total FP +0.11). `python -m src.backtest.context_report` tests the two effects
+separately: the complement for big men has the predicted sign but t = 1.2; the only clear signal is a competitor effect on high-usage players
+(t = -5.7). **Registered and tested, not recommended.**
+
 ### 10h. ADP as a preseason signal (implemented; ADR 0032) -- improves, used in the board stack
 
 `BaselineAdpProjector` (`src/models/adp_baseline.py`, `baseline_adp`; `baseline_hurdle_adp` adds the hurdle) feeds `src/features/adp.py`'s `[covered, listed, ln ADP - 4]`
