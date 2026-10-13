@@ -110,6 +110,8 @@ def test_input_validation():
     total, adp, ids = _players()
     with pytest.raises(ValueError, match="w must"):
         AO.reorder_totals(total, adp, ids, [(51, 100)], w=1.5)
+    with pytest.raises(ValueError, match="overlap"):
+        AO.reorder_totals(total, adp, ids, [(10, 40), (30, 60)])
     with pytest.raises(ValueError, match="same length"):
         AO.reorder_totals(total, adp[:-1], ids, [(51, 100)])
 

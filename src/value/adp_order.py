@@ -60,6 +60,9 @@ def reorder_totals(total: Sequence[float], adp: Sequence[float], ids: Sequence,
     ids = np.asarray(ids)
     if not (len(total) == len(adp) == len(ids)):
         raise ValueError("total, adp and ids must have the same length")
+    spans = sorted((lo, float("inf") if hi is None else hi) for lo, hi in bands)
+    if any(a[1] >= b[0] for a, b in zip(spans, spans[1:])):
+        raise ValueError("bands must not overlap")
     out = total.copy()
     rank = blend_ranks(total, ids)
     listed = np.isfinite(adp) & np.isfinite(total)
