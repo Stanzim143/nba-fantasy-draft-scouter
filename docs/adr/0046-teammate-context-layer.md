@@ -60,3 +60,12 @@ so the layer does not reproduce the "VanVleet lifts Sengun" argument, and VanVle
 Whether the complement is real but below what box scores can resolve, or absent, is not settled; resolving it needs lineup-level or
 tracking data. A manual per-player override stays the lever for a specific case. A future attempt should pre-register a lean model on the
 one competitor feature (`dU` x share) rather than the seven used here.
+
+## Addendum 2026-10-13: the lean competitor model (`baseline_context_lean`)
+
+Pre-registered before the run: only `dU` x own share, the same seven target rates, the same fit and clip as D3. Real walk-forward 2016-17 to
+2025-26 against `baseline` (paired bootstrap, positive = better): Spearman of total FP +0.0001 [-0.0001, +0.0002] (7 of 10 seasons), top-50 hit
++0.000 [-0.008, +0.008], MAE of total FP -0.12 [-0.44, +0.20]; **no significant change**. The in-sample t = -5.7 on that feature (D5) does not
+turn into out-of-sample lift: the signal is real in the pooled miss but too small per player to move rank order or error. **Not recommended;
+registered (`baseline_context_lean`), not in the board stack.** This closes the box-score route for teammate context (ADR 0010, 0011, 0035,
+0045, 0046); only lineup-level or tracking data is left to try.

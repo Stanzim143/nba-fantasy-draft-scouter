@@ -10,7 +10,7 @@ import numpy as np
 import pandas as pd
 
 from src.contracts import History
-from src.features.context import TARGET_RATES, ContextFeatures
+from src.features.context import FEATURES, LEAN_FEATURES, TARGET_RATES, ContextFeatures
 from src.models.baseline import BaselineProjector
 from src.models.rates import SPECS, predict_rate
 
@@ -28,6 +28,8 @@ def _live_snapshot(history: History) -> pd.DataFrame | None:
 
 
 class ContextHooks:
+    feature_cols: tuple = FEATURES
+
     def _build_usage_features(self, history: History, sub, rows: pd.DataFrame, mpg_est: np.ndarray,
                               rates: dict) -> ContextFeatures:
         try:
@@ -44,10 +46,17 @@ class ContextHooks:
             if spec.kind == "pct":
                 weights[name] = rows[spec.den].to_numpy(float)
         return ContextFeatures.fit(history, transactions, _live_snapshot(history), sub.pids, sub.target_s, pred, actual,
-                                   rows["min"].to_numpy(float), weights)
+                                   rows["min"].to_numpy(float), weights, self.feature_cols)
 
 
 class BaselineContextProjector(ContextHooks, BaselineProjector):
     """Registered as ``"baseline_context"`` in ``src.models.registry``."""
 
     name = "baseline_context"
+
+
+class BaselineContextLeanProjector(ContextHooks, BaselineProjector):
+    """Only the competitor feature ``dU_x_share`` (ADR 0047); registered as ``"baseline_context_lean"``."""
+
+    name = "baseline_context_lean"
+    feature_cols = LEAN_FEATURES

@@ -37,7 +37,7 @@ from src.models.return_baseline import BaselineInjuryReturnProjector, BaselineRe
 from src.models.roster_baseline import BaselineRosterProjector
 from src.models.transactions_baseline import BaselineTransactionsProjector
 from src.models.usage_baseline import BaselineUsageProjector
-from src.models.context_baseline import BaselineContextProjector
+from src.models.context_baseline import BaselineContextLeanProjector, BaselineContextProjector
 
 _HURDLE = BaselineConfig(appearance_hurdle=True, season_intervals=True)     # ADR 0031 / 0033
 
@@ -63,6 +63,7 @@ _REGISTRY: dict[str, Callable[..., Projector]] = {
     "baseline_transactions": lambda **kw: BaselineTransactionsProjector(**kw),
     "baseline_usage": lambda **kw: BaselineUsageProjector(**kw),
     "baseline_context": lambda **kw: BaselineContextProjector(**kw),
+    "baseline_context_lean": lambda **kw: BaselineContextLeanProjector(**kw),
     "baseline_depth": lambda **kw: BaselineDepthProjector(**kw),
     "baseline_contract": lambda **kw: BaselineContractProjector(**kw),
     "baseline_contract_terms": lambda **kw: BaselineContractTermsProjector(**kw),

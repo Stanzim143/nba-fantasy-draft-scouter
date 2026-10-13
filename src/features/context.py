@@ -34,6 +34,7 @@ from src.value.positions import position_group
 
 TARGET_RATES = ("fga", "fta", "fg3a", "ast", "tov", "fg_pct", "fg3_pct")
 FEATURES = ("dA", "dA_x_big", "dU", "dU_x_share", "dU_x_big", "dC", "dC_x_big")
+LEAN_FEATURES = ("dU_x_share",)   # the one competitor feature ADR 0046 D5 flagged; ADR 0047 pre-registers it alone
 MIN_FIT_ROWS = 60
 MIN_FIT_MINUTES = 200.0
 MIN_STAT_GAMES = 10
@@ -218,16 +219,21 @@ class TeamContext:
 class ContextFeatures:
     ctx: TeamContext
     beta: dict
+    cols: tuple = FEATURES    # subset of FEATURES actually used (lean variant: LEAN_FEATURES)
+
+    def _x(self, pids: np.ndarray, target_s: np.ndarray) -> np.ndarray:
+        return self.ctx.for_players(pids, target_s)[:, [FEATURES.index(c) for c in self.cols]]
 
     @classmethod
     def fit(cls, history: History, transactions: pd.DataFrame | None, snapshot: pd.DataFrame | None, pids: np.ndarray,
-            target_s: np.ndarray, pred: dict, actual: dict, minutes: np.ndarray, weights: dict | None = None) -> "ContextFeatures":
+            target_s: np.ndarray, pred: dict, actual: dict, minutes: np.ndarray, weights: dict | None = None,
+            cols: tuple = FEATURES) -> "ContextFeatures":
         """``pred``/``actual``: rate name -> base prediction / realised rate on the training rows (per minute or per attempt)."""
         ctx = TeamContext.build(history, transactions, snapshot)
-        beta = {name: np.zeros(len(FEATURES)) for name in TARGET_RATES}
+        beta = {name: np.zeros(len(cols)) for name in TARGET_RATES}
         if len(pids) == 0:
-            return cls(ctx, beta)
-        X = ctx.for_players(pids, target_s)
+            return cls(ctx, beta, cols)
+        X = cls(ctx, beta, cols)._x(pids, target_s)
         minutes = np.asarray(minutes, float)
         for name in TARGET_RATES:
             p, a = np.asarray(pred[name], float), np.asarray(actual[name], float)
@@ -242,8 +248,8 @@ class ContextFeatures:
                 continue
             if np.all(np.isfinite(b)):
                 beta[name] = b[1:]
-        return cls(ctx, beta)
+        return cls(ctx, beta, cols)
 
     def build(self, pids: np.ndarray, target_s: np.ndarray) -> dict:
-        X = self.ctx.for_players(pids, target_s)
+        X = self._x(pids, target_s)
         return {name: np.clip(X @ b, -LOG_ADJ_CAP, LOG_ADJ_CAP) for name, b in self.beta.items()}

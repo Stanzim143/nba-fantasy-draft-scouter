@@ -344,7 +344,8 @@ all intervals include zero), and in the top decile of arriving volume it is slig
 crossed with a big-man flag and own usage share; fitted multipliers on `fga, fta, fg3a, ast, tov, fg_pct, fg3_pct`. Real walk-forward: no
 significant change (Spearman -0.0001, top-50 -0.006, MAE of total FP +0.11). `python -m src.backtest.context_report` tests the two effects
 separately: the complement for big men has the predicted sign but t = 1.2; the only clear signal is a competitor effect on high-usage players
-(t = -5.7). **Registered and tested, not recommended.**
+(t = -5.7). The lean model on that one feature alone (`baseline_context_lean`, pre-registered) also shows no significant change (Spearman +0.0001,
+top-50 +0.000, MAE of total FP -0.12). **Both registered and tested, not recommended.**
 
 ### 10h. ADP as a preseason signal (implemented; ADR 0032) -- improves, used in the board stack
 

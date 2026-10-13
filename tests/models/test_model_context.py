@@ -5,7 +5,7 @@ from model_testkit import TARGET, history_for, make_league
 
 from src.backtest.leakage import assert_projector_ignores_future
 from src.contracts import Projector
-from src.models.context_baseline import BaselineContextProjector
+from src.models.context_baseline import BaselineContextLeanProjector, BaselineContextProjector
 from src.models.registry import get_projector
 
 
@@ -31,3 +31,9 @@ def test_projects_finite_values_without_transactions_or_snapshots(tables, monkey
 
 def test_assert_projector_ignores_future_passes(tables):
     assert_projector_ignores_future(BaselineContextProjector(), tables, TARGET, seed=3)
+
+
+def test_lean_variant_uses_one_feature_and_is_registered(tables):
+    assert get_projector("baseline_context_lean").name == "baseline_context_lean"
+    assert BaselineContextLeanProjector.feature_cols == ("dU_x_share",)
+    assert_projector_ignores_future(BaselineContextLeanProjector(), tables, TARGET, seed=3)
