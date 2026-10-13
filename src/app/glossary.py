@@ -271,6 +271,32 @@ _VALUE_MARKET: dict[str, Entry] = {
         "The same gap-based tiering as tier, run on the blended values.",
         f"{CATEGORIES}#10-adp-and-adp_gap",
     ),
+    "adp_order_total_fp": _e(
+        "The blend's season total with ADP order applied inside the rank bands that passed their test.",
+        "Rank players by blend_total_fp; inside a band (for example blend ranks 51-100) the ADP-listed players' own blend totals "
+        "are handed back in ADP order. No total is created or lost and nobody crosses a band edge; players ADP does not list "
+        "keep their blend total. Only bands that passed the pre-registered test are applied (ADR 0047); the column is absent "
+        "when none did.",
+        f"{CATEGORIES}#10-adp-and-adp_gap",
+        formula="within each adopted band: sort the band's blend totals descending and assign them in ascending ADP order",
+    ),
+    "adp_order_vorp": _e(
+        "vorp recomputed on adp_order_total_fp, with the same replacement level and league shape.",
+        "Directly comparable with vorp and blend_vorp.",
+        f"{CATEGORIES}#10-adp-and-adp_gap",
+    ),
+    "adp_order_rank": _e(
+        "Position in the adp_order_vorp ordering, 1 = best. Equals blend_rank outside the adopted bands.",
+        "Use it to break ties between players the blend rates alike in the rounds where ADP has proven better; the caption "
+        "above the tables names the bands applied. A tie-breaker, not a different valuation: totals are the blend's own.",
+        f"{CATEGORIES}#10-adp-and-adp_gap",
+        formula="sort by adp_order_vorp desc, then adp_order_total_fp desc, then player_id asc",
+    ),
+    "adp_order_tier": _e(
+        "Value-cliff group on adp_order_vorp, 1 best.",
+        "The same gap-based tiering as tier, run on the re-ordered values.",
+        f"{CATEGORIES}#10-adp-and-adp_gap",
+    ),
 }
 
 _RISK_OVERLAY: dict[str, Entry] = {

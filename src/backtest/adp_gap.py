@@ -324,7 +324,8 @@ def corrected_totals(frame: pd.DataFrame, desc: pd.DataFrame, *, min_rows: int =
 ARMS = ("model", "blend", "blend_feat", "blend_shrink")
 
 
-def as_results(arms: pd.DataFrame, full: pd.DataFrame, *, ks: Sequence[int] = (12, 24, 50, 100)) -> dict:
+def as_results(arms: pd.DataFrame, full: pd.DataFrame, *, ks: Sequence[int] = (12, 24, 50, 100),
+               arm_names: Sequence[str] | None = None) -> dict:
     """One ``BacktestResult`` per arm over the same seasons and universe, so ``ablation.paired_lift`` applies.
 
     The universe is ``full`` (every eval row of each scored season: projected and played-not-projected), with
@@ -335,7 +336,7 @@ def as_results(arms: pd.DataFrame, full: pd.DataFrame, *, ks: Sequence[int] = (1
 
     seasons = sorted(arms["season"].unique(), key=season_start)
     res = {}
-    for arm in ARMS:
+    for arm in (ARMS if arm_names is None else arm_names):
         frames, rows = [], []
         for s in seasons:
             f = full[full["season"] == s].drop(columns=["adp"], errors="ignore").copy()

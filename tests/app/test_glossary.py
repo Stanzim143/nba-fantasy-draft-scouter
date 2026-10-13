@@ -22,6 +22,7 @@ from src.app.state import (
 from src.app.txn_view import DISPLAY_COLUMNS as TXN_DISPLAY_COLUMNS
 from src.app.coach_view import TABLE_COLUMNS as COACH_TABLE_COLUMNS
 from src.value.adp_blend import BLEND_COLUMNS
+from src.value.adp_order import ORDER_COLUMNS
 from src.value.board import BASE_COLUMNS, CARRIED
 from src.value.breakouts import WATCH_COLUMNS
 from src.value.contract_flags import FLAG_COLUMNS as CONTRACT_COLUMNS
@@ -46,7 +47,7 @@ PAGE = Path(__file__).resolve().parents[2] / "src" / "app" / "draft_board.py"
 # --------------------------------------------------------------------------------------------
 
 def _every_possible_board_column() -> set[str]:
-    cols = set(BASE_COLUMNS) | set(CARRIED) | {"adp", "adp_gap", "rank_reason"} | set(BLEND_COLUMNS)
+    cols = set(BASE_COLUMNS) | set(CARRIED) | {"adp", "adp_gap", "rank_reason"} | set(BLEND_COLUMNS) | set(ORDER_COLUMNS)
     cols |= set(RISK_COLUMNS)
     cols |= set(RETURN_COLUMNS) | {RETURN_VALIDATION_COLUMN}
     cols |= set(LM_COLUMNS) | {LM_VALIDATION_COLUMN}

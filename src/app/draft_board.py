@@ -34,7 +34,7 @@ from src.app.loader import BoardUnavailable, load_board, load_watchlist, validat
 from src.app.state import (
     ME,
     OPPONENT,
-    RANK_CAPTION,
+    rank_caption,
     DraftError,
     DraftState,
     best_available,
@@ -406,7 +406,7 @@ def _best_available_tab(board: pd.DataFrame) -> None:
     avail = best_available(board, st.session_state.draft_state.drafted_ids)
     filtered = filter_board(avail, position=position, tier=tier, search=search, returned_only=returned, short_absences_only=short_abs)
     st.caption(f"{len(filtered)} of {len(avail)} best-available players shown "
-              f"({len(board) - len(avail)} already drafted). " + RANK_CAPTION)
+              f"({len(board) - len(avail)} already drafted). " + rank_caption(board))
     cols = display_columns(board)
     st.dataframe(filtered[cols], column_config=_column_config(cols), use_container_width=True, hide_index=True)
 
@@ -601,7 +601,7 @@ def _full_board_tab(board: pd.DataFrame) -> None:
     returned = _returned_only_checkbox(board, "fb_returned")
     short_abs = _short_absences_checkbox(board, "fb_short")
 
-    st.caption(RANK_CAPTION)
+    st.caption(rank_caption(board))
     filtered = filter_board(board, position=position, tier=tier, search=search, returned_only=returned, short_absences_only=short_abs)
     drafted_ids = st.session_state.draft_state.drafted_ids
     by = {p.player_id: p.drafted_by for p in st.session_state.draft_state.picks}

@@ -60,14 +60,17 @@ BASE_COLUMNS = ["rank", "player_id", "name", "position", "proj_fppg", "proj_gp",
 def build_board(projections: pd.DataFrame, players: pd.DataFrame | None = None, cfg: dict | None = None, *,
                 teams: int | None = None, adp: pd.DataFrame | None = None, bench_weight: float | None = None,
                 season_games: float = 82.0, positional: str = "auto",
-                scarcity_threshold: float = DEFAULT_SCARCITY_THRESHOLD, blend=None, **tier_kwargs) -> pd.DataFrame:
+                scarcity_threshold: float = DEFAULT_SCARCITY_THRESHOLD, blend=None, adp_order=None,
+                **tier_kwargs) -> pd.DataFrame:
     """Rank ``projections`` (one model, one season) into a draft board.
 
     ``teams`` overrides ``league.teams`` from the config (13, confirmed live against the real
     ESPN league; see ADR 0008). ``adp`` needs
     ``player_id`` and ``adp`` columns (overall pick number, 1 = first pick). ``blend`` (an
     ``src.value.adp_blend.AdpBlend``, needs ``adp``) adds ``blend_total_fp / blend_vorp / blend_rank /
-    blend_tier``, an ADP-anchored second ordering (ADR 0032); every other column is unchanged. Extra
+    blend_tier``, an ADP-anchored second ordering (ADR 0032); every other column is unchanged. ``adp_order`` (an
+    ``src.value.adp_order.AdpOrder``, needs ``blend``) adds ``adp_order_total_fp / _vorp / _rank / _tier``: the blend with
+    ADP order applied inside the rank bands that passed their pre-registered test (ADR 0047), and nothing when none did. Extra
     keyword arguments go to ``assign_tiers``.
     """
     validate_table(projections, "projections")
@@ -115,6 +118,15 @@ def build_board(projections: pd.DataFrame, players: pd.DataFrame | None = None, 
                                 season_games=season_games, positional=positional,
                                 scarcity_threshold=scarcity_threshold, **tier_kwargs)
         out.attrs.update(attrs)
+        if adp_order is not None:
+            from src.value.adp_order import add_adp_order_columns, describe
+
+            attrs = dict(out.attrs)
+            out = add_adp_order_columns(out, proj, adp, blend, adp_order, cfg=cfg, teams=teams,
+                                        bench_weight=bench_weight, season_games=season_games, positional=positional,
+                                        scarcity_threshold=scarcity_threshold, **tier_kwargs)
+            out.attrs.update(attrs)
+            out.attrs["adp_order_note"] = describe(adp_order)
     return out
 
 
@@ -240,6 +252,9 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--adp-blend", default="auto",
                     help="ADP + model blend coefficients (adp_blend.json from `python -m src.value.adp_blend fit`): a path, "
                          "'auto' (the data dir's file when it exists and --adp is given) or 'off'")
+    ap.add_argument("--adp-order", default="auto",
+                    help="ADP order by rank band (adp_order.json from `python -m src.value.adp_order fit`): a path, 'auto' "
+                         "(the data dir's file when it exists and a blend is in use) or 'off'. ADR 0047")
     ap.add_argument("--positional", choices=POSITIONAL_MODES, default="auto")
     ap.add_argument("--bench-weight", type=float, default=None, help="override the derived bench weight in [0, 1]")
     ap.add_argument("--data-dir", type=Path, default=None, help="data root (default: NBA_DATA_DIR / ~/dev-data)")
@@ -276,8 +291,11 @@ def main(argv: list[str] | None = None) -> int:
                         f"{adp_stats['n_duplicates']} duplicate picks, out of {adp_stats['n_rows']} raw rows)")
     games = target_season_games(season_lengths(history, None)) if len(history.team_games) else 82
     blend = load_blend(args.adp_blend, args.data_dir, args.model) if adp is not None else None
+    from src.value.adp_order import load_adp_order
+
+    order = load_adp_order(args.adp_order, args.data_dir, args.model) if blend is not None else None
     board = build_board(proj, history.players, teams=args.teams, adp=adp, bench_weight=args.bench_weight,
-                        season_games=games, positional=args.positional, blend=blend)
+                        season_games=games, positional=args.positional, blend=blend, adp_order=order)
     if not args.synthetic:
         try:
             from src.value.risk import attach_risk, compute_risk, season_is_live

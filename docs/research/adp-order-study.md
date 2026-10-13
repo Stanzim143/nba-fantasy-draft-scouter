@@ -101,4 +101,44 @@ and 36% where ADP ranks a player below the model). A result that contradicts eit
 
 ## Results
 
-(filled in after the run)
+Run: `python -m src.backtest.adp_order_study report <cached frame>` (about 35 seconds on the cache the ADP-gap study left),
+2026-10-14, 8 scored seasons (2018-19 to 2025-26), 2,000 bootstrap draws, seed 0. Whole output reproducible from the cache.
+
+**Outcome against the pre-registered rule.** Three bands passed all five original criteria, which contradicts H2:
+
+| band (blend rank) | ADP-listed per season | in-band Spearman lift | 95% CI | seasons won | Holm p | ADP right on disagreed pairs | clean-ADP season (2025-26) |
+|---|---:|---:|---|---:|---:|---:|---:|
+| 51-100 | 49 | +0.115 | [+0.062, +0.165] | 7/8 | 0.003 | 0.61 | **+0.203** |
+| 101-150 | 46 | +0.352 | [+0.159, +0.533] | 7/8 | 0.003 | 0.64 | **-0.106** |
+| 151-200 | 44 | +0.309 | [+0.084, +0.523] | 7/8 | 0.012 | 0.62 | **-0.330** |
+| 201-250 | 45 | +0.066 | [-0.161, +0.235] | 6/8 | 0.511 | 0.53 | -0.607 |
+| 251+ | 59 | -0.235 | [-0.457, -0.004] | 2/8 | 0.978 | 0.40 | -0.833 |
+
+Reference band 1-50 (not a decision): +0.036 at w = 1, monotone in w, small, as the ADP-gap study found. Dose-response (exploratory):
+in 51-150 the lift rises smoothly with w, so the effect is a property of ADP order and not of one weight; in 251+ it falls smoothly
+(ADP order is worse than the blend, as the ADP-gap study's 46% suggested). Top-K hit rates at a band's own edge are unchanged
+to the last digit, as the design note predicted (a permutation inside the band cannot move them); whole-universe Spearman and
+NDCG move by about +0.0005 and +0.001 (statistically `improves` on 7-8 of 8 seasons for 51-100, 101-150 and 151-200, practically
+tiny: the rule re-orders players whose blend totals are close, it does not change who is in the top 100).
+
+**The confound the run exposed (amendment 1, added after seeing it).** Every season but one uses ESPN's historical ADP, an average over
+*all* drafts of the season, late drafts and redrafts included (ADR 0007). Such an average can carry information from after
+opening night, which flatters ADP by an unknown amount, and in precisely the direction of every positive lift above. One season does
+not: 2025-26, whose ESPN ADP was wiped and was filled from FantasyPros (`adp_source = fantasypros_fill`), a dated pre-season
+aggregate. In that season ADP order **lost** in every band beyond 100 (-0.106, -0.330, -0.607, -0.833) and **won** in 51-100
+(+0.203, the largest of the eight). One season cannot prove anything (per-season lifts in the deep bands have a spread of 0.3-0.4),
+but it is the only season with a clean ADP and the only place the two readings differ, so the rule cannot rely on the others:
+an adopted band must have a lift of at least 0 in the clean-ADP seasons. The amendment can only remove a band, never add one.
+
+**Decision.** Band **51-100 is adopted**; **101-150 and 151-200 pass the original rule and are not applied** (vetoed by amendment 1);
+201-250 and 251+ fail on their own. H1 held, H2 did not, and the reason it did not is probably the ADP's timing, not the model's
+weakness. `adp_order.json` on the real data records exactly this, with each band's evidence.
+
+**What would settle 101-200.** The live 2026-27 ADP is a true pre-draft snapshot. After the season, re-run the same report on
+the archived board (`adp` and `blend_total_fp` are in the board CSVs; the order is recomputed from them with
+`reorder_totals`): a lift above 0 in a band on that season, together with the earlier evidence, would justify applying it.
+The next ADR addendum records that check.
+
+**Draft-day reading.** Between blend ranks 51 and 100, when two players are close on `blend_rank`, lean on `adp_order_rank`: ADP's
+order was right on 61% of the pairs where it and the blend disagree. Beyond 100 the board keeps the blend order; the ADP-gap
+study's 46% (and 36% where ADP ranks a player below the model) still stands there.

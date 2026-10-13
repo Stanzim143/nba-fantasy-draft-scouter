@@ -269,6 +269,12 @@ def state_to_dataframe(state: DraftState) -> pd.DataFrame:
 RANK_CAPTION = ("Rank is by projected TOTAL fantasy points above replacement (VORP): FPPG x games. "
                 "A high FPPG player who misses games ranks lower.")
 
+def rank_caption(board: pd.DataFrame) -> str:
+    """``RANK_CAPTION``, plus which ADP-order bands are applied when the board carries ``adp_order_rank`` (ADR 0047)."""
+    note = board.attrs.get("adp_order_note") if "adp_order_rank" in board.columns else None
+    return RANK_CAPTION + (f" {note}; adp_order_rank is a tie-breaker inside those bands." if note else "")
+
+
 RETURN_TABLE_COLUMNS = ["rank", "name", "position", "return_block_pct", "return_tail", "proj_gp", "proj_fppg", "proj_total_fp",
                         "return_gp_upside_adv", "return_fp_upside_adv", "vorp", "adp"]
 
@@ -336,7 +342,7 @@ BOARD_COLUMNS = ["rank", "name", "position", "tier", "proj_fppg", "proj_gp", "pr
 
 def display_columns(board: pd.DataFrame) -> list[str]:
     """The board's display columns, with ADP (and the model-vs-market gap) after the projection when the board has it."""
-    extra = [c for c in ("adp", "adp_gap", "blend_rank") if c in board.columns]     # ADR 0032: ADP-anchored ordering beside the model's
+    extra = [c for c in ("adp", "adp_gap", "blend_rank", "adp_order_rank") if c in board.columns]     # ADR 0032: ADP-anchored ordering beside the model's
     # ADR 0031 / 0033: chance of playing at all and the season-total band, only when the model emitted them
     band = [c for c in ("proj_p_appear", "proj_total_fp_p10", "proj_total_fp_p90") if c in board.columns]
     # ADR 0016: how the projection was made and the draft-day risk overlay, only when the board carries them

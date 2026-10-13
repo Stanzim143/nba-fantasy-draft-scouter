@@ -75,6 +75,9 @@ and console/server logs were clean throughout — see `PLANNING.md` section 1a. 
   `wait_cost` (two-pick value lost by passing on him) and a one-line reason. Two picks only; tick the box to use `need_adj_vorp`;
   `playoff_fp` breaks exact ties. A warning appears when the pick changes at the low or high end of the simulator's noise band.
   At back-to-back picks it says waiting costs nothing; at your last pick it takes the best value. Advisory, unvalidated.
+- **ADP order by rank band** (ADR 0047): `adp_order_rank` beside `blend_rank` when `adp_order.json` adopts a band (now blend ranks 51-100): inside the band, ADP-listed players take
+  the band's own blend totals in ADP order, so it is a tie-breaker between players the blend rates alike (nobody crosses a band edge, no total changes). The caption under the tables names the bands applied;
+  with none applied the column is absent. Bands beyond 100 are not applied (evidence: `docs/research/adp-order-study.md`). Refit/re-decide: `python -m src.value.adp_order fit <frame>`.
 - **Shows ADP and the model-vs-market gap** (`adp`, `adp_gap`) next to the projection whenever an ADP file is ingested; a missing or
   unusable ADP file only leaves the columns out (the reason is in `board.attrs["adp_note"]`). The board includes the incoming rookie
   class once `python -m src.ingest.nba_incoming` has run.

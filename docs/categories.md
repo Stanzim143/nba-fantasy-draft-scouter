@@ -377,6 +377,10 @@ fitted ridge, into minutes per game. Separately, ADR 0030 found ADP beats the mo
 completed seasons only, stored as `adp_blend.json`, `python -m src.value.adp_blend fit`), for everyone else the model total, then the ordinary VORP machinery on those totals. `rank`, `vorp` and
 every model column are unchanged; `blend_rank` is an alternative ordering to read beside `rank` and `adp`.
 
+**ADP order by rank band (ADR 0047).** Inside a rank band of the blend (51-100, 101-150, 151-200, 201-250, 251+), the ADP-listed players' own blend totals can be handed back in ADP order. A band is applied only if it passed its
+pre-registered test (`docs/research/adp-order-study.md`); the decision is stored per band in `adp_order.json` (`python -m src.value.adp_order fit <frame>`). Applied bands add `adp_order_total_fp`, `adp_order_vorp`,
+`adp_order_rank`, `adp_order_tier`; with none applied the board has no such columns. Nobody crosses a band edge, no total changes, players ADP does not list are untouched. A tie-breaker among players the blend rates alike, not a new valuation.
+
 Limitations, important:
 - **Coverage.** ESPN's feed is capped (the ingest pulls the top 600 by ownership but the "no ADP" sentinel is 140.0, ADR 0007 D2). On 2026-09-26 only 202 ADP rows exist, 198 matched to the
   790-row board. Everyone else has a blank `adp`.
@@ -738,6 +742,7 @@ Projection-table extras (not on the board CSV): `proj_mpg`, `proj_pts, proj_reb,
 | `adp` | ESPN average draft position | 10 |
 | `adp_gap` | `adp - rank`; positive = model likes him more than the market | 10 |
 | `blend_total_fp`, `blend_vorp`, `blend_rank`, `blend_tier` | the ADP-anchored season total and the VORP, rank and tier computed on it (only when an ADP blend is fit) | 10 |
+| `adp_order_total_fp`, `adp_order_vorp`, `adp_order_rank`, `adp_order_tier` | the blend with ADP order applied inside the rank bands that passed their test (absent when none did), ADR 0047 | 10 |
 | `risk_level` | `""`, `watch`, `high` | 11 |
 | `risk_flags` | readable flag text (ESPN status, preseason games, new team, star arrived / left, and the return sentence) | 11, 12 |
 | `risk_gp_haircut` | advisory share of games at risk, 0 to 0.20 | 11 |

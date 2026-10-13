@@ -55,7 +55,7 @@ Status as of 2026-09-29.
 | [0044](0044-take-now-or-wait.md) | Take now or wait: a two-pick lookahead on the draft simulator's draws, advisory, unvalidated | Accepted |
 | [0045](0045-usage-competition-layer.md) | Usage competition from arriving/departing teammates as a per-minute rate layer: no significant lift, not recommended | Accepted |
 | [0046](0046-teammate-context-layer.md) | Teammate context as separate complement (passer supply) and competitor (usage) effects, position-aware: no significant lift, not recommended | Accepted |
-| [0047](0047-adp-order-bands.md) | ADP order by rank band: ADP re-orders the blend inside a band only where a pre-registered test passes | Proposed |
+| [0047](0047-adp-order-bands.md) | ADP order by rank band: ADP re-orders the blend inside a band only where a pre-registered test passes (51-100 applied; 101-200 passes the rule but is held back by a clean-ADP veto) | Accepted |
 
 ## Writing a new ADR
 

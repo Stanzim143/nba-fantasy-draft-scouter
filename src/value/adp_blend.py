@@ -107,13 +107,28 @@ def add_blend_columns(board: pd.DataFrame, proj: pd.DataFrame, adp: pd.DataFrame
     VORP is recomputed by the ordinary machinery on a copy of the projections whose ``proj_total_fp`` is the blend
     (``proj_fppg`` rescaled by the same factor so the two stay consistent), with the same league shape and options.
     """
+    proj = proj.reset_index(drop=True)
+    total = blend_totals(proj, adp, blend)
+    return add_total_columns(board, proj, total, "blend", cfg=cfg, teams=teams, bench_weight=bench_weight,
+                             season_games=season_games, positional=positional, scarcity_threshold=scarcity_threshold,
+                             **tier_kwargs)
+
+
+def add_total_columns(board: pd.DataFrame, proj: pd.DataFrame, total: pd.Series, prefix: str, *,
+                      cfg: dict | None = None, teams: int | None = None, bench_weight: float | None = None,
+                      season_games: float = 82.0, positional: str = "auto", scarcity_threshold: float | None = None,
+                      **tier_kwargs) -> pd.DataFrame:
+    """``board`` plus ``<prefix>_total_fp, <prefix>_vorp, <prefix>_rank, <prefix>_tier`` from an alternative season total.
+
+    ``total`` is aligned with ``proj`` (reset index). The shared machinery behind the ADP blend (ADR 0032) and the ADP
+    order by rank band (ADR 0047): VORP, rank and tier come from the ordinary code run on ``total``.
+    """
     from src.value.league import load_league
     from src.value.replacement import DEFAULT_SCARCITY_THRESHOLD, league_shape
     from src.value.tiers import assign_tiers
     from src.value.vorp import compute_vorp
 
     proj = proj.reset_index(drop=True)
-    total = blend_totals(proj, adp, blend)
     p2 = proj.copy()
     p2["proj_fppg"] = np.where(proj["proj_gp"] > 0, total / np.where(proj["proj_gp"] > 0, proj["proj_gp"], 1.0),
                                proj["proj_fppg"])
@@ -126,11 +141,12 @@ def add_blend_columns(board: pd.DataFrame, proj: pd.DataFrame, adp: pd.DataFrame
     res = compute_vorp(p2 if has_pos else p2.drop(columns="position", errors="ignore"), shape, bench_weight=bench_weight,
                        season_games=season_games, positional=positional if has_pos else "off",
                        scarcity_threshold=DEFAULT_SCARCITY_THRESHOLD if scarcity_threshold is None else scarcity_threshold)
-    t = pd.DataFrame({"player_id": proj["player_id"].to_numpy(), "blend_total_fp": total.to_numpy(),
-                      "blend_vorp": res.frame["vorp"].to_numpy()})
-    t = t.sort_values(["blend_vorp", "blend_total_fp", "player_id"], ascending=[False, False, True], kind="mergesort")
-    t["blend_rank"] = range(1, len(t) + 1)
-    t["blend_tier"] = assign_tiers(t["blend_vorp"].to_numpy(), floor=0.0, **tier_kwargs)
+    t = pd.DataFrame({"player_id": proj["player_id"].to_numpy(), f"{prefix}_total_fp": total.to_numpy(),
+                      f"{prefix}_vorp": res.frame["vorp"].to_numpy()})
+    t = t.sort_values([f"{prefix}_vorp", f"{prefix}_total_fp", "player_id"], ascending=[False, False, True],
+                      kind="mergesort")
+    t[f"{prefix}_rank"] = range(1, len(t) + 1)
+    t[f"{prefix}_tier"] = assign_tiers(t[f"{prefix}_vorp"].to_numpy(), floor=0.0, **tier_kwargs)
     return board.merge(t, on="player_id", how="left")
 
 

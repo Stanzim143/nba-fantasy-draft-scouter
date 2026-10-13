@@ -98,3 +98,5 @@ seasons, and ADP is right in 60% of disagreements there in 10/10 seasons. It was
 Nothing was implemented; the blend, the board default model and `blend_rank` are unchanged. The draft-day reading:
 when ADP takes a rookie 10+ places above our `blend_rank`, the market was right three times in four (8/8 seasons);
 and in the middle rounds (around picks 51-100) lean towards ADP order when two players are close on `blend_rank`.
+
+**Update 2026-10-14:** the 51-100 lead was pre-registered and widened to every rank band, and a clean-ADP caveat found: see [`adp-order-study.md`](adp-order-study.md) and ADR 0047. The original text above stands unchanged.

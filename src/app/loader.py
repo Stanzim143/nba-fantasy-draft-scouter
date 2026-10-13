@@ -200,9 +200,14 @@ def load_board(season: str, model: str = "baseline", *, teams: int | None = None
         from src.value.board import load_blend
 
         blend = load_blend("auto", data_dir, model)
+    adp_order = None
+    if blend is not None:
+        from src.value.adp_order import load_adp_order
+
+        adp_order = load_adp_order("auto", data_dir, model)
     try:
         board = build_board(proj, history.players, teams=teams, adp=adp, season_games=games, positional=positional,
-                            blend=blend)
+                            blend=blend, adp_order=adp_order)
     except (ValueError, KeyError) as e:
         raise BoardUnavailable(f"could not build the board for {season}: {e}") from e
     board.attrs["adp_note"] = adp_note
