@@ -119,7 +119,7 @@ board), `team` and `changed_team` (from the roster snapshot vs last season's end
 lines, e.g. `SL 5g 28mpg z+1.5 | pre 3g 24mpg z+0.8` (games, minutes per game, and production per 36 minutes as a z-score against
 that event's cohort).
 
-* **Young** = age 23 or under. **Under the radar** = no ADP, or ADP rank worse than 100. Toggle both off in the app or with
+* **Young** = age 23 or under, plus any rookie (flagged `older_rookie` when over 23; the probability is the young-only fit, checked on 43 older rookies in ADR 0012's 2026-10-15 addendum: no significant bias, low power). **Under the radar** = no ADP, or ADP rank worse than 100. Toggle both off in the app or with
   `--all-ages --include-priced`. A player is only listed if his uplift is positive; no positive evidence, no flag.
 * **`breakout_prob`**: chance he beats the baseline by at least 4 FPPG and 25%, given he plays 20 or more games.
   **`useful_prob`**: chance that breakout also lands him in the rostered top 169. This is the one to rank by; the default sort.

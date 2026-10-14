@@ -599,6 +599,13 @@ _BREAKOUTS: dict[str, Entry] = {
         "raw evidence yourself.",
         f"{CATEGORIES}#7-the-offseason-layer",
     ),
+    "older_rookie": _e(
+        "A rookie older than 23 (a college senior or a stash from abroad), kept on the watchlist.",
+        "The watchlist's age screen is 23 or under, but first-year players are always listed. For an older "
+        "rookie the breakout probability is the young-only fit applied outside its age range; a backtest of 43 "
+        "such rookies found no significant bias, with low power (ADR 0012 addendum, 2026-10-15).",
+        f"{CATEGORIES}#14-breakouts-tab-the-watchlist",
+    ),
     "pre_z": _e(
         "Raw preseason per-36 production, as a z-score against that event's cohort. No model "
         "involved.",

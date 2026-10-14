@@ -67,7 +67,7 @@ live_sync.load_dotenv_file(_REPO_ROOT)
 
 st.set_page_config(page_title="NBA Fantasy Draft Board", layout="wide")
 
-WATCH_DISPLAY = ["watch_rank", "name", "team", "position", "age", "is_rookie", "draft_pick", "board_rank", "adp",
+WATCH_DISPLAY = ["watch_rank", "name", "team", "position", "age", "is_rookie", "older_rookie", "draft_pick", "board_rank", "adp",
                  "useful_prob", "breakout_prob", "uplift", "layer_fppg", "proj_gp", "risk_flags", "contract_flag", "evidence"]
 SORT_LABELS = {"useful_prob": "Chance of a useful breakout (calibrated)", "breakout_prob": "Chance of a breakout (calibrated)",
                "uplift": "Model uplift over the baseline (FPPG)", "sl_z": "Raw Summer League production (no model)",

@@ -230,3 +230,21 @@ python -m src.backtest.breakouts --model baseline_preseason                     
 python -m src.backtest.breakouts --model baseline_offseason --preseason-fraction 0.5
 python -m src.value.breakouts --season 2026-27 --out reports/watchlist.csv
 ```
+
+## Addendum 2026-10-15: older rookies (checked, no change)
+
+The watchlist hid rookies older than 23 (Yaxel Lendeborg, 24.0, was the largest preseason uplift of 243 players and was not
+listed). The watchlist now keeps rookies regardless of age and flags them `older_rookie`. The hypotheses and decision rule
+were committed before the run (`src/backtest/older_rookies.py`). Over 2016-17 to 2025-26, 43 rookies older than 23 played 20+
+games (ages 23.0 to 24.5, 10 breakouts):
+
+* **Bias**: the layer's mean error (actual minus projection) is -0.16 FPPG, 95% CI -1.75 to +1.45; the base's is +0.08. No
+  significant bias. Young rookies: +0.34 (CI -0.32 to +0.99).
+* **Layer gain over base**: +0.28 FPPG MAE (CI -0.44 to +0.97): no significant change.
+* **Detection**: AUC 0.66 (CI 0.42 to 0.86), not distinguishable from 0.5 at this n.
+* **Calibration**: the young-only breakout probability predicts 27.5% for them; observed 23.3% (CI 11.6% to 37.2%), inside.
+
+By the pre-registered rule, nothing changes in the model: no evidence the layer mis-prices older rookies. The test is
+underpowered (n = 43, intervals about plus or minus 1.6 FPPG), so this is "no demonstrated bias", not "demonstrated
+unbiased". Reproduce: `python -m src.backtest.older_rookies`.
+
