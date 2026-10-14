@@ -14,7 +14,8 @@ under-the-radar players broke out about 35% of the time against a 21% base rate.
 "odds a bit better than a coin-flip-adjusted base rate", never as a lock.
 
 Definitions match the backtest exactly (``src.backtest.breakouts.BreakoutConfig``): a *breakout* is beating
-the baseline projection by >= 4 FPPG and >= 25% while playing >= 20 games; *young* is age <= 23; *under the
+the baseline projection by >= 4 FPPG and >= 25% while playing >= 20 games; *young* is age <= 23 (the watchlist also keeps
+older rookies, flagged ``older_rookie``, whose probability extrapolates the young-only fit); *under the
 radar* is no ADP or an ADP rank worse than 100. The probability is conditional on playing 20+ games (see
 ``proj_gp`` for how likely that is), estimated by a logistic fit on the walk-forward, out-of-sample scores.
 
@@ -203,6 +204,9 @@ def build_watchlist(projections: pd.DataFrame, board: pd.DataFrame, players: pd.
         w["adp_rank"] = np.nan
     w["under_radar"] = w["adp_rank"].isna() | (w["adp_rank"] > cfg.radar_rank)
     w["young"] = w["age"] <= cfg.young_age
+    # A rookie older than the cutoff (a college senior or a stash from abroad) is still a first-year player with an
+    # offseason line to read; the age screen alone would hide him. His probability extrapolates the young-only fit.
+    w["older_rookie"] = w["is_rookie"].astype(bool) & ~w["young"]
 
     pl = players.drop_duplicates("player_id").set_index("player_id")
     w["draft_pick"] = w["player_id"].map(pd.to_numeric(pl["draft_number"], errors="coerce"))
@@ -236,7 +240,7 @@ def build_watchlist(projections: pd.DataFrame, board: pd.DataFrame, players: pd.
                             sort_by=sort_by)
 
 
-WATCH_COLUMNS = ["watch_rank", "name", "team", "position", "age", "is_rookie", "draft_pick", "board_rank", "adp", "adp_gap",
+WATCH_COLUMNS = ["watch_rank", "name", "team", "position", "age", "is_rookie", "older_rookie", "draft_pick", "board_rank", "adp", "adp_gap",
                  "base_fppg", "layer_fppg", "uplift", "proj_gp", "proj_total_fp", "vorp", "useful_prob", "breakout_prob",
                  "changed_team", "risk_flags", "contract_flag", "sl_z", "pre_z", "evidence", "player_id"]
 
@@ -252,7 +256,7 @@ def select_watchlist(full: pd.DataFrame, *, young_only: bool = True, under_radar
         raise ValueError(f"unknown sort_by {sort_by!r}; expected one of {SORT_OPTIONS}")
     keep = full["uplift"] > min_uplift
     if young_only:
-        keep = keep & full["young"]
+        keep = keep & (full["young"] | full.get("older_rookie", False))
     if under_radar_only:
         keep = keep & full["under_radar"]
     w = full[keep]

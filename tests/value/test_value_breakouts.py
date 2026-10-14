@@ -379,3 +379,12 @@ def test_assemble_with_select_false_keeps_everyone_flagged(store):
 def test_assemble_raises_when_history_is_missing(tmp_path):
     with pytest.raises(FileNotFoundError):
         vb.assemble_watchlist("2019-20", data_dir=tmp_path / "nothing")
+
+
+def test_an_older_rookie_is_listed_and_flagged_but_an_older_veteran_is_not():
+    proj, board, players = parts()
+    proj.loc[proj["player_id"] == 4, "age"] = 24.0          # Rook D: a 24-year-old rookie
+    w = vb.build_watchlist(proj, board, players, calibration=calib(), under_radar_only=False)
+    assert "Rook D" in set(w["name"]) and "Vet E" not in set(w["name"])
+    flag = w.set_index("name")["older_rookie"]
+    assert bool(flag["Rook D"]) and not bool(flag["Rook A"])
