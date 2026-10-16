@@ -183,3 +183,11 @@ that set, mirroring the coverage-enforcing pattern already established in
   each other (only each against our board), no historical tracking of how the comparison changes
   between snapshots, and no attempt to auto-detect a newer export in `Downloads` (the user places the
   file in `external_rankings/` themselves).
+
+## Addendum 2026-10-16: pasted page text
+
+`load_yahoo_rankings` also accepts a `.txt` file holding text copied from Yahoo's Draft Analysis web
+pages (`parse_yahoo_text`, same parsed shape; `source_id` is the Yahoo Rank, ADP is All Drafts else
+Preseason). The pages show only the top ~30 per position, so such a snapshot is partial: keep it beside
+the full workbook (`yahoo_2026-10-16.txt`), never over `yahoo_latest.xlsx`. Yahoo's add/drop trend
+tables are not ingested.

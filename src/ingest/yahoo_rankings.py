@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -143,6 +144,69 @@ def parse_yahoo_xlsx(path: Path) -> pd.DataFrame:
     return pd.DataFrame(out_rows, columns=cols)
 
 
+# --------------------------------------------------------------------------- pasted page text
+
+_TEAM_POS_RE = re.compile(r"^([A-Z]{2,4}) - ([A-Z]{1,2}(?:,[A-Z]{1,2})*)$")
+_NUMBER_RE = re.compile(r"^\d+(?:\.\d+)?$")
+_PERCENT_RE = re.compile(r"^\d+(?:\.\d+)?%$")
+_STATUS_TAGS = {"Q", "O", "P", "D", "GTD"}
+
+
+def _parse_text_block(lines: list[str], what: str) -> dict:
+    """One ``Photo of <name>`` block: name, ``TEAM - POS,POS``, optional status letter, Rank, ``%Drafted``,
+    then the ADP numbers (Preseason, All Drafts, Last 7 Days; blank columns are simply absent)."""
+    if len(lines) < 5 or not _TEAM_POS_RE.match(lines[1]):
+        raise YahooRankingsError(f"{what}: expected name, 'TEAM - POS' and a rank, got {lines[:4]!r}")
+    team, positions = _TEAM_POS_RE.match(lines[1]).groups()
+    rest = lines[2:]
+    status = rest.pop(0) if rest[0] in _STATUS_TAGS else None
+    if not rest or not rest[0].isdigit():
+        raise YahooRankingsError(f"{what}: missing numeric Rank after {lines[1]!r}")
+    rank = int(rest.pop(0))
+    if rest and _PERCENT_RE.match(rest[0]):
+        rest.pop(0)
+    if not rest or not all(_NUMBER_RE.match(x) for x in rest) or len(rest) > 3:
+        raise YahooRankingsError(f"{what}: unreadable ADP numbers {rest!r}")
+    adps = [float(x) for x in rest]
+    # Same preference as the workbook: All Drafts ADP, else Preseason ADP.
+    adp = adps[1] if len(adps) >= 2 else adps[0]
+    return {"source_id": str(rank), "source_name_raw": lines[0], "name_parsed": lines[0], "team": team,
+            "positions": positions, "status_tag": status, "ext_rank": rank, "adp": adp, "ecr_vs_adp": None}
+
+
+def parse_yahoo_text(text: str) -> pd.DataFrame:
+    """Parse text copied from Yahoo's "Draft Analysis" web page(s) into the same "parsed" shape as
+    :func:`parse_yahoo_xlsx`. Several per-position pages may be pasted together; a player on more than
+    one page is kept once (rows must agree on Rank and ADP, else it raises). The page shows only the
+    top of each list, so the result is partial. ``source_id`` is the Yahoo Rank (no display order here).
+    """
+    lines = [ln.strip() for ln in text.splitlines()]
+    blocks: list[list[str]] = []
+    for ln in lines:
+        if ln.startswith("Photo of "):
+            blocks.append([])
+        elif blocks and ln:
+            blocks[-1].append(ln)
+        # Anything after the last row's numbers (footer text) must not leak into that block.
+    rows: dict[str, dict] = {}
+    for blk in blocks:
+        # The first non-"Photo of" line repeats the name; drop footer text after the numeric run.
+        end = next((i for i, x in enumerate(blk) if i >= 2 and not (x.isdigit() or _PERCENT_RE.match(x)
+                    or _NUMBER_RE.match(x) or x in _STATUS_TAGS)), len(blk))
+        blk = blk[:end]
+        row = _parse_text_block(blk, f"pasted Yahoo text: {blk[:1]!r}")
+        prev = rows.get(row["source_id"])
+        if prev is not None and (prev["source_name_raw"], prev["adp"]) != (row["source_name_raw"], row["adp"]):
+            raise YahooRankingsError(f"pasted Yahoo text: conflicting rows for Rank {row['source_id']}: "
+                                     f"{prev['source_name_raw']!r} vs {row['source_name_raw']!r}")
+        rows.setdefault(row["source_id"], row)
+    if not rows:
+        raise YahooRankingsError("pasted Yahoo text: no 'Photo of <player>' rows found")
+    cols = ["source_id", "source_name_raw", "name_parsed", "team", "positions", "status_tag",
+            "ext_rank", "adp", "ecr_vs_adp"]
+    return pd.DataFrame(sorted(rows.values(), key=lambda r: r["ext_rank"]), columns=cols)
+
+
 def read_source_notes(path: Path) -> pd.DataFrame:
     """Best-effort read of the workbook's "Source & Notes" sheet as a plain two-column (Item, Details)
     frame, for the app/CLI to show as context/caveats. Returns an empty (but correctly-shaped) frame
@@ -171,8 +235,14 @@ def read_source_notes(path: Path) -> pd.DataFrame:
 
 
 def load_yahoo_rankings(path: Path, players: pd.DataFrame) -> ResolveResult:
-    """Parse the workbook and resolve every row onto the canonical NBA ``player_id``."""
-    return resolve_players(parse_yahoo_xlsx(path), players, source="yahoo")
+    """Parse the workbook (or, for a ``.txt`` file, pasted page text) and resolve every row onto the
+    canonical NBA ``player_id``."""
+    path = Path(path)
+    if path.suffix.lower() == ".txt":
+        parsed = parse_yahoo_text(path.read_text(encoding="utf-8"))
+    else:
+        parsed = parse_yahoo_xlsx(path)
+    return resolve_players(parsed, players, source="yahoo")
 
 
 # --------------------------------------------------------------------------- CLI

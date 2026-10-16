@@ -260,3 +260,78 @@ def test_a_corrupt_xlsx_raises_a_clean_error(tmp_path):
     p.write_bytes(b"this is not a zip file")
     with pytest.raises(yr.YahooRankingsError, match="could not open"):
         yr.parse_yahoo_xlsx(p)
+
+
+# --------------------------------------------------------------------------- pasted page text
+
+PASTE = """Yahoo Sports Fantasy Basketball
+Draft Analysis
+Photo of Luka Dončić
+Luka Dončić
+LAL - PG,SG
+Q
+3
+100%
+3.4
+3.4
+Photo of Nikola Jokić
+Nikola Jokić
+DEN - C
+1
+100%
+1.5
+1.5
+1-30
+Yahoo Sports - NBC Sports Network
+Photo of Luka Dončić
+Luka Dončić
+LAL - PG,SG
+Q
+3
+100%
+3.4
+3.4
+Photo of Brandon Ingram
+Brandon Ingram
+LAC - SG,SF,PF
+O
+92
+100%
+74.5
+74.4
+1-30
+Yahoo Sports - NBC Sports Network
+"""
+
+
+def test_parse_text_dedupes_across_pages_and_orders_by_rank():
+    df = yr.parse_yahoo_text(PASTE)
+    assert df["name_parsed"].tolist() == ["Nikola Jokić", "Luka Dončić", "Brandon Ingram"]
+    luka = df.set_index("name_parsed").loc["Luka Dončić"]
+    assert (luka["team"], luka["positions"], luka["status_tag"], luka["ext_rank"]) == ("LAL", "PG,SG", "Q", 3)
+    assert df["status_tag"].fillna("").tolist() == ["", "Q", "O"]
+
+
+def test_parse_text_prefers_all_drafts_adp_else_preseason():
+    df = yr.parse_yahoo_text(PASTE).set_index("name_parsed")
+    assert df.loc["Brandon Ingram", "adp"] == 74.4
+    one = PASTE.replace("3.4\n3.4\nPhoto of Nikola", "3.4\nPhoto of Nikola", 1)
+    assert yr.parse_yahoo_text(one).set_index("name_parsed").loc["Luka Dončić", "adp"] == 3.4
+
+
+def test_parse_text_rejects_conflicting_duplicates_and_empty_input():
+    bad = PASTE.replace("74.5\n74.4", "74.5\n99.9").replace("Brandon Ingram", "Luka Dončić").replace("92", "3")
+    with pytest.raises(yr.YahooRankingsError, match="conflicting"):
+        yr.parse_yahoo_text(bad)
+    with pytest.raises(yr.YahooRankingsError, match="no 'Photo of"):
+        yr.parse_yahoo_text("nothing here")
+
+
+def test_load_dispatches_txt_to_the_text_parser(tmp_path):
+    p = tmp_path / "yahoo.txt"
+    p.write_text(PASTE, encoding="utf-8")
+    players = pd.DataFrame([(1, "Luka Dončić", 2018, 2026), (2, "Nikola Jokić", 2015, 2026),
+                            (3, "Brandon Ingram", 2016, 2026)],
+                           columns=["player_id", "player_name", "from_year", "to_year"])
+    res = yr.load_yahoo_rankings(p, players)
+    assert len(res.frame) == 3 and res.frame["matched"].all()
