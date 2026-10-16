@@ -335,3 +335,66 @@ def test_load_dispatches_txt_to_the_text_parser(tmp_path):
                            columns=["player_id", "player_name", "from_year", "to_year"])
     res = yr.load_yahoo_rankings(p, players)
     assert len(res.frame) == 3 and res.frame["matched"].all()
+
+
+# --------------------------------------------------------------------------- pasted transaction trends
+
+TRENDS = """Yahoo Sports Fantasy Basketball
+Transaction Trends
+Player
+Kristaps Porziņģis
+Kristaps PorziņģisOPlayer Note
+GSW - C
+47%
+17%
+246
+579
+3
+828
+Jimmy Butler III
+Jimmy Butler IIIONo new player Notes
+GSW - SF,PF
+56%
+5%
+44
+424
+2
+470
+Leonard Miller
+Leonard MillerPlayer Note
+CHI - SF,PF
+4%
+1%
+23
+434
+1
+458
+Note: Data on this page reflects transactions made in Fantasy Basketball.
+"""
+
+
+def test_parse_trends_text_reads_numbers_status_and_order():
+    df = yr.parse_yahoo_trends_text(TRENDS)
+    assert df["name"].tolist() == ["Kristaps Porziņģis", "Jimmy Butler III", "Leonard Miller"]
+    assert df["status_tag"].fillna("").tolist() == ["O", "O", ""]
+    k = df.iloc[0]
+    assert (k["pct_rostered"], k["pct_started"], k["drops"], k["adds"], k["trades"], k["total"]) == (47, 17, 246, 579, 3, 828)
+    assert (k["team"], k["positions"]) == ("GSW", "C")
+
+
+def test_parse_trends_text_rejects_bad_numbers_and_empty_input():
+    with pytest.raises(yr.YahooRankingsError, match="unreadable"):
+        yr.parse_yahoo_trends_text(TRENDS.replace("579\n", "x\n", 1))
+    with pytest.raises(yr.YahooRankingsError, match="no player rows"):
+        yr.parse_yahoo_trends_text("nothing here")
+
+
+def test_load_trends_resolves_player_ids(tmp_path):
+    p = tmp_path / "t.txt"
+    p.write_text(TRENDS, encoding="utf-8")
+    players = pd.DataFrame([(7, "Kristaps Porziņģis", 2015, 2026), (8, "Jimmy Butler", 2011, 2026)],
+                           columns=["player_id", "player_name", "from_year", "to_year"])
+    df = yr.load_yahoo_trends(p, players)
+    assert len(df) == 3 and bool(df["matched"].iloc[0])
+    assert df.loc[df["name"] == "Kristaps Porziņģis", "player_id"].iloc[0] == 7
+    assert not df["matched"].all()  # Leonard Miller is not in this players table

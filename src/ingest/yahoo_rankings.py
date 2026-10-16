@@ -207,6 +207,59 @@ def parse_yahoo_text(text: str) -> pd.DataFrame:
     return pd.DataFrame(sorted(rows.values(), key=lambda r: r["ext_rank"]), columns=cols)
 
 
+# --------------------------------------------------------------------------- pasted transaction trends
+
+TREND_COLUMNS = ["name", "team", "positions", "status_tag", "pct_rostered", "pct_started",
+                 "drops", "adds", "trades", "total"]
+
+
+def parse_yahoo_trends_text(text: str) -> pd.DataFrame:
+    """Parse text copied from Yahoo's "Transaction Trends" page: per player a name line, a
+    ``<name><status letter><Player Note ...>`` line, ``TEAM - POS``, ``% Ros``, ``% Start`` and the
+    Drops / Adds / Trades / Total counts. Row order is the page's (most total moves first)."""
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    rows = []
+    for i, ln in enumerate(lines):
+        m = _TEAM_POS_RE.match(ln)
+        if not m or i < 2:
+            continue
+        name, tagged = lines[i - 2], lines[i - 1]
+        if not tagged.startswith(name):
+            continue  # a stray "XXX - YY" line that is not a player block
+        tail = re.sub(r"(New Player Note|No new player Notes|Player Note)$", "", tagged[len(name):])
+        nums = lines[i + 1:i + 7]
+        if len(nums) < 6 or not (_PERCENT_RE.match(nums[0]) and _PERCENT_RE.match(nums[1])
+                                 and all(x.isdigit() for x in nums[2:])):
+            raise YahooRankingsError(f"pasted Yahoo trends: unreadable numbers for {name!r}: {nums!r}")
+        if tail and tail not in _STATUS_TAGS:
+            raise YahooRankingsError(f"pasted Yahoo trends: unknown status {tail!r} for {name!r}")
+        drops, adds, trades, total = (int(x) for x in nums[2:6])
+        rows.append({"name": name, "team": m.group(1), "positions": m.group(2), "status_tag": tail or None,
+                     "pct_rostered": int(nums[0][:-1]), "pct_started": int(nums[1][:-1]),
+                     "drops": drops, "adds": adds, "trades": trades, "total": total})
+    if not rows:
+        raise YahooRankingsError("pasted Yahoo trends: no player rows found")
+    if len({r["name"] for r in rows}) != len(rows):
+        raise YahooRankingsError("pasted Yahoo trends: a player appears twice")
+    return pd.DataFrame(rows, columns=TREND_COLUMNS)
+
+
+def load_yahoo_trends(path: Path, players: pd.DataFrame) -> pd.DataFrame:
+    """Trend rows from a pasted ``.txt`` resolved onto ``player_id`` (null when unmatched), with the
+    trend columns kept. Advisory context only; nothing on the board reads it."""
+    trends = parse_yahoo_trends_text(Path(path).read_text(encoding="utf-8"))
+    parsed = pd.DataFrame({
+        "source_id": [str(i) for i in range(len(trends))], "source_name_raw": trends["name"],
+        "name_parsed": trends["name"], "team": trends["team"], "positions": trends["positions"],
+        "status_tag": trends["status_tag"], "ext_rank": range(1, len(trends) + 1), "adp": None,
+        "ecr_vs_adp": None})
+    res = resolve_players(parsed, players, source="yahoo_trends").frame
+    out = trends.copy()
+    out.insert(0, "player_id", res["player_id"].to_numpy())
+    out["matched"] = res["matched"].to_numpy()
+    return out
+
+
 def read_source_notes(path: Path) -> pd.DataFrame:
     """Best-effort read of the workbook's "Source & Notes" sheet as a plain two-column (Item, Details)
     frame, for the app/CLI to show as context/caveats. Returns an empty (but correctly-shaped) frame

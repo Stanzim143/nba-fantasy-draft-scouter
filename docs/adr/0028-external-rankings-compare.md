@@ -189,5 +189,6 @@ that set, mirroring the coverage-enforcing pattern already established in
 `load_yahoo_rankings` also accepts a `.txt` file holding text copied from Yahoo's Draft Analysis web
 pages (`parse_yahoo_text`, same parsed shape; `source_id` is the Yahoo Rank, ADP is All Drafts else
 Preseason). The pages show only the top ~30 per position, so such a snapshot is partial: keep it beside
-the full workbook (`yahoo_2026-10-16.txt`), never over `yahoo_latest.xlsx`. Yahoo's add/drop trend
-tables are not ingested.
+the full workbook (`yahoo_2026-10-16.txt`), never over `yahoo_latest.xlsx`. Yahoo's Transaction
+Trends page text is parsed by `parse_yahoo_trends_text` / `load_yahoo_trends` (% rostered/started,
+drops, adds, trades, resolved onto `player_id`); it is advisory context and nothing reads it yet.
