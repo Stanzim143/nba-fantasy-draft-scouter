@@ -49,7 +49,7 @@ def test_cli_lists_moves_with_ranks_and_acks(tmp_path, capsys):
     ledger_file(tmp_path, FEED)
     pd.DataFrame({"player_id": [1, 2], "rank": [20, 400], "name": ["Buddy Hield", "Some Vet"], "position": ["G", "G"],
                   "vorp": [900.0, 3.0], "adp": [22.0, float("nan")]}).to_csv(tmp_path / "board.csv", index=False)
-    assert tw.main(["--data-dir", str(tmp_path), "--days", "30", "--board-csv", str(tmp_path / "board.csv"), "--ack"]) == 0
+    assert tw.main(["--data-dir", str(tmp_path), "--since", "2026-09-01", "--board-csv", str(tmp_path / "board.csv"), "--ack"]) == 0
     out = capsys.readouterr().out
     assert "TRADE" in out and "Buddy Hield (G, #20): ATL -> CHA" in out
     assert "Some Vet" not in out and "1 other moves" in out                       # outside the board's top ranks: counted, not listed

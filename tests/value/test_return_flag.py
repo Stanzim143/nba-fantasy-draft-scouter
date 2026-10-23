@@ -273,7 +273,9 @@ def _real_tables():
 
 def test_real_data_flag_matches_the_adr_0021_current_cohort_and_tatum_numbers():
     tables = _real_tables()
-    last = max(int(s[:4]) for s in tables["game_logs"]["season"].unique())
+    # the last COMPLETE season: a live season in progress has only a few games and must not shift the target
+    n = tables["game_logs"].groupby("season").size()
+    last = max(int(s[:4]) for s in n[n >= 0.5 * n.median()].index)
     target = f"{last + 1}-{str(last + 2)[-2:]}"
     h = History.until(tables, target)
     feat = R.prior_features(h)
