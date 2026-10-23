@@ -9,7 +9,8 @@ _NEED = ["offseason_logs", "player_profiles", "roster_snapshots"]
 _MISSING = [t for t in HISTORY_TABLES if not table_path(t).exists()] + [t for t in _NEED if not (data_dir() / "processed" / f"{t}.parquet").exists()]
 pytestmark = pytest.mark.skipif(bool(_MISSING), reason=f"real data not ingested (missing {_MISSING})")
 
-NAMED = ("Sorber", "Toohey", "Diop", "Biberovic")
+# Alex Toohey was cut at opening-day roster trims (last snapshot 2026-10-17), so he is correctly no longer a stash player.
+NAMED = ("Sorber", "Diop", "Biberovic")
 
 
 @pytest.fixture(scope="module")
